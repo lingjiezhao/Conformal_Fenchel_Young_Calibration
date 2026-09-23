@@ -1,4 +1,4 @@
-"""Complete two QP baselines on the original frozen samples."""
+"""Evaluate residual ellipsoid and KNN baselines on the controlled QP samples."""
 from __future__ import annotations
 
 import os
@@ -41,7 +41,7 @@ STATE = None
 
 
 class PredictorAdapter:
-    """Expose the original model's already fitted feature scaler."""
+    """Expose the fitted predictor's feature scaler."""
     def __init__(self, model):
         self.model = model
 
@@ -118,14 +118,13 @@ def prepare():
 
     protocol = dict(alpha=ALPHA, lambda_=2, master_seed=20260903, n_train=4000, n_calibration=2000,
                     n_test=1000, geometry_fit_split="historical training for QP",
-                    covariance="LedoitWolf; existing portfolio baseline definition; no test tuning",
+                    covariance="LedoitWolf on training outcomes; no test tuning",
                     knn_neighbors=100, knn_center="mean of raw outcomes of standardized-context training neighbors",
                     nominal_predictors="frozen models reused; no refitting",
                     qp_source=str(QP), missing_methods=list(states),
                     workers=8, threads_per_worker=1, qp_parameters=cfg["solver"]["gurobi_parameters"],
-                    original_policies="all previously evaluated policies are reused",
-                    qp_geometry_manifest={k:v for k,v in fitted.manifest.items() if k != "box"},
-                    note="Only the requested main comparison point is supplemented.")
+                    original_policies="main-run policies are reused",
+                    qp_geometry_manifest={k:v for k,v in fitted.manifest.items() if k != "box"})
     # Prescribe definitions before robust solves or result evaluation.
     core.save(OUT / "protocol.json", protocol)
     core.save(OUT / "calibration.json", calibration)
@@ -215,7 +214,7 @@ def evaluate(records):
                             mean_delta_vs_pto=np.mean(regret-pto_regret),
                             win_rate_vs_pto=np.mean(regret<pto_regret-1e-7)))
         refs[method] = regret
-    # Match the original setting-specific paired bootstrap stream.
+    # Use one paired resampling stream for every method comparison.
     indices = np.random.default_rng(20260925).integers(0, 1000, size=(2000, 1000))
     def batch(values):
         samples = values[indices]

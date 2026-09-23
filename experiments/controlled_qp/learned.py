@@ -8,7 +8,6 @@ from dataclasses import asdict
 from datetime import datetime, timezone
 import multiprocessing
 from pathlib import Path
-import subprocess
 from time import perf_counter
 import warnings
 
@@ -25,6 +24,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
 from fy_confro.calibration import exact_split_conformal
+from fy_confro.reproducibility import git_revision
 
 
 def configuration():
@@ -39,6 +39,7 @@ def configuration():
 
 def historical_labels(base, split, regime, config):
     z, _, theta = core.observations(base, split, regime, config)
+    # Predictors see shifted historical labels; calibration and test use current labels.
     shift = regime["kappa"]*regime["sigma"]*core.direction(regime["dimension"], regime["direction"])
     return z, theta+shift
 
@@ -95,6 +96,7 @@ def prepare(specification, config, base, models, output):
         train_z, historical_theta = historical_labels(base, "train", regime, config)
         historical_prediction = model.predict(train_z)
         residual = historical_theta-historical_prediction
+        # Fit contextual Box scales on historical training residuals only.
         fitted = core.fit_box(train_z, residual, config)
         box_models[case_id] = fitted
         cal_z, _, cal_theta = core.observations(base, "calibration", regime, config)
@@ -164,8 +166,7 @@ def execute(output, specification=None, config=None):
     resolved = {"stage": "trained_shift", "config": config, "specification": specification,
         "started_utc": datetime.now(timezone.utc).isoformat(), "sklearn_version": sklearn.__version__,
         "training_data_source": formal.relative(training_source, output), "generated_splits": list(specification["new_splits"]),
-        "source_commit_before_implementation": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=core.CODE_ROOT, text=True).strip(),
-        "implementation_provenance": "Exact source is included in the stage completion commit."}
+        "code_revision": git_revision(core.CODE_ROOT)}
     if "evaluation_data_source" in specification:
         shared = core.EXPERIMENT/specification["evaluation_data_source"]
         resolved.update(evaluation_data_source=formal.relative(shared, output), generated_splits=[],
@@ -223,8 +224,7 @@ def prescribe_and_evaluate(specification, config, base, inputs, models, selected
         "audit_max_missed_value": max((r["missed_value"] for r in audits), default=0.),
         "audit_max_score_excess": max((max(r["max_scenario_score_excess"], r["independent_score_excess"]) for r in audits), default=0.),
         "audit_max_regret_error": max((r["independent_regret_error"] for r in audits), default=0.),
-        "preparation_seconds": preparation_seconds, "elapsed_before_evaluation_seconds": perf_counter()-started,
-        "next_stage": specification["next_stage"]}
+        "preparation_seconds": preparation_seconds, "elapsed_before_evaluation_seconds": perf_counter()-started}
     error_keys = ("max_feasibility_error", "max_objective_replay_error", "max_scenario_score_excess", "audit_max_score_excess", "audit_max_regret_error")
     checks["passed"] = (checks["successful_decisions"] == checks["expected_decisions"] and len(audits) == len(config["stage_b"])*config["solver"]["audit_rows"]
         and all(checks[k] <= config["solver"]["acceptance_tolerance"] for k in error_keys))
@@ -234,7 +234,7 @@ def prescribe_and_evaluate(specification, config, base, inputs, models, selected
     if not checks["passed"]:
         raise RuntimeError("Formal completeness/numerical checks failed; all rows and diagnostics were saved")
     formal.bootstrap(config, output)
-    print(f"Trained-predictor comparison complete in {(perf_counter()-started)/60:.2f} min; STOP for review", flush=True)
+    print(f"Trained-predictor comparison complete in {(perf_counter()-started)/60:.2f} min", flush=True)
     print(pd.read_csv(output/"summary.csv").to_string(index=False), flush=True)
     core.save(output/"timing.json", {"total_through_metrics_seconds": perf_counter()-started})
 

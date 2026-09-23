@@ -66,6 +66,5 @@
     "box_ro"
   ],
   "test_n": 1000,
-  "next_stage": "Stop after this trained-predictor comparison for user review",
   "evaluation_data_source": "data/evaluation.npz"
 }

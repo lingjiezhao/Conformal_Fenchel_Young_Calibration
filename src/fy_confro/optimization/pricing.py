@@ -89,7 +89,7 @@ def _reflected_dual(model, uncertainty: FYSet, theta, *, compact=False):
 
 
 class OneSidedKKT:
-    """T9 on the full FY set; indicators or bilinear complementarity."""
+    """Full-set KKT pricing with indicator or bilinear complementarity."""
 
     def __init__(self, uncertainty: FYSet, *, encoding: str = "indicator"):
         if encoding not in {"indicator", "bilinear", "compact_bilinear"}:
@@ -160,7 +160,7 @@ class OneSidedKKT:
         self.value_expression = theta_y - .5 * energy if self.compact else .5 * energy + u * self.b.sum() + self.gamma
         self.model.addConstr((lam - 1) * dual + lam / 2 * energy
                              - lam * center_y + self.value_expression <= uncertainty.eta, name="full_reflected_score")
-        # Safe strengthening from the reverse gap, T17.
+        # The reverse FY gap gives a valid strengthening inequality.
         self.model.addConstr(uncertainty.nominal.value + .5 * energy - center_y <= uncertainty.eta / lam, name="reverse_gap")
         self.model.update()
 
@@ -226,7 +226,7 @@ class OneSidedKKT:
 
 
 class CellModel:
-    """Exact convex lifted feasible set in one true cell (T14)."""
+    """Exact convex lift of the FY set within one true optimizer cell."""
 
     def __init__(self, uncertainty: FYSet, cell: ActiveCell, *, lift: str = "dual"):
         if lift not in {"dual", "cuts"}:
@@ -410,7 +410,7 @@ def cell_search(uncertainty: FYSet, decision: np.ndarray, starts: list[np.ndarra
 
 
 def enumerate_cell_reference(uncertainty: FYSet, decision: np.ndarray, seconds: float, *, tolerance=1e-8) -> PricingResult:
-    """Complete true-cell enumeration, bounded to d<=5; never used at d=50."""
+    """Enumerate all feasible true cells for dimensions up to five."""
     started = perf_counter()
     n, cap = uncertainty.oracle.dimension, uncertainty.oracle.cap
     if n > 5:

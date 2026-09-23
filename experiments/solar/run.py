@@ -87,9 +87,11 @@ def prepare():
     frame = load_data()
     OUT.mkdir(parents=True, exist_ok=False)
     save(OUT / "resolved_config.json", CONFIG)
+    # Constant features enforce the paper's no-context prediction setting.
     x = np.zeros((len(frame), 1))
     states, fitting, arrays = [], [], {}
     for year in CONFIG["paper_test_years"]:
+        # Each chronological window has eight months per train, calibration, and test split.
         window = np.flatnonzero((frame.index.year >= year-1) & (frame.index.year <= year))
         train_idx, cal_idx, test_idx = window[:8], window[8:16], window[16:]
         assert len(train_idx) == len(cal_idx) == len(test_idx) == 8
@@ -288,6 +290,7 @@ def analyze(states):
         if table.shape != (96, 6) or table.isna().any().any():
             continue
         nblocks = len(table.index.get_level_values("year").unique())
+        # Resample years jointly across methods, preserving the eight-month blocks.
         samples = rng.integers(0, nblocks, size=(2000, nblocks))
         a = table["FY"].to_numpy().reshape(nblocks, -1)
         for method in METHODS:

@@ -16,6 +16,7 @@ import joblib
 import numpy as np
 import pandas as pd
 from fy_confro.calibration import exact_split_conformal
+from fy_confro.reproducibility import git_revision
 
 
 ALPHAS = (.3, .4)
@@ -32,7 +33,7 @@ def execute(output, source, alphas=ALPHAS, append=False):
             raise ValueError(f"Source comparison did not pass {filename}")
     original = core.read(source/"resolved_config.json")
     if original["config"]["alpha"] != .1:
-        raise ValueError("Expected the original linear alpha=.1 trained-predictor setting")
+        raise ValueError("Expected the linear alpha=.1 trained-predictor setting")
     models = joblib.load(source/"predictors.joblib")
     selected = core.read(source/"selected_predictors.json")
     frozen = joblib.load(source/"prescription_inputs.joblib")
@@ -65,7 +66,6 @@ def execute(output, source, alphas=ALPHAS, append=False):
         target.mkdir()
         config, specification = deepcopy(original["config"]), deepcopy(original["specification"])
         config["alpha"] = alpha
-        specification["next_stage"] = "Stop after the requested alpha comparison for user review"
         resolved = {"stage": "trained_shift", "phase": "linear_alpha_sensitivity", "config": config,
             "specification": specification, "generated_splits": [],
             "referenced_splits": original["generated_splits"],
@@ -76,10 +76,10 @@ def execute(output, source, alphas=ALPHAS, append=False):
             "comparison_alphas": comparison_alphas,
             "design": "Only alpha changes. Reuse trained predictors, historical Box scales, calibration scores, test observations, solver parameters and seeds. Alpha .1 decisions are reused.",
             "started_utc": datetime.now(timezone.utc).isoformat(),
-            "source_commit_before_implementation": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=core.CODE_ROOT, text=True).strip(),
-            "implementation_provenance": "Exact source is included in the stage completion commit."}
+            "code_revision": git_revision(core.CODE_ROOT)}
         core.save(target/"resolved_config.json", resolved)
         inputs, recalibrated = deepcopy(frozen), {}
+        # Recalibrate thresholds while retaining fitted models and solver seeds.
         for case_id, state in inputs.items():
             recalibrated[case_id] = {method: asdict(exact_split_conformal(np.asarray(values["scores"]), alpha))
                 for method, values in calibration[case_id]["methods"].items()}

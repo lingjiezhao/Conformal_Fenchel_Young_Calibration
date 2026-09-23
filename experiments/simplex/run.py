@@ -62,9 +62,10 @@ def select_predictor(base, config):
     table = pd.DataFrame(candidates)
     best = table.loc[table.cv_mse.idxmin()]
     eligible = table[table.cv_mse <= best.cv_mse+best.cv_se]
+    # The one-SE rule prefers lower degree, then stronger ridge regularization.
     selected = eligible.sort_values(["degree", "ridge"], ascending=[True, False]).iloc[0]
     if (int(selected.degree), float(selected.ridge)) != (2, 10.):
-        raise RuntimeError("frozen one-SE model selection did not recover the paper's Ridge-10 predictor")
+        raise RuntimeError("One-SE model selection did not recover the paper's Ridge-10 predictor")
     predictor = fit_polynomial_ridge(x, y, tune_x, tune_y, [10.], 2)
     return predictor, table, selected.to_dict()
 
@@ -95,6 +96,7 @@ def prepare(base, test, config, predictor):
 
 
 def global_ellipsoid(base, test, config, pto):
+    # An unconditional return ellipsoid yields one policy for every test context.
     fit = LedoitWolf(assume_centered=False, store_precision=False).fit(base["train_returns"])
     center, covariance = fit.location_, fit.covariance_
     factor = np.linalg.cholesky(covariance)

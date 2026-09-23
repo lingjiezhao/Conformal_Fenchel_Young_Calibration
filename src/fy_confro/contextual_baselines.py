@@ -1,4 +1,4 @@
-"""Train-only contextual Box and KNN geometries from solver notes T20/T21."""
+"""Contextual Box and KNN uncertainty geometries fitted on training data."""
 
 from dataclasses import dataclass
 from time import perf_counter

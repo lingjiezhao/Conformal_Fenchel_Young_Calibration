@@ -11,7 +11,6 @@ import gzip
 import json
 import multiprocessing
 from pathlib import Path
-import subprocess
 import sys
 from time import perf_counter
 
@@ -29,6 +28,7 @@ from fy_confro.optimization.robust import solve_fy
 from fy_confro.optimization.two_asset_qp import TwoAssetQP
 from fy_confro.portfolio_comparison import CONVEX_PARAMETERS
 from fy_confro.polynomial_prediction import fit_polynomial_ridge
+from fy_confro.reproducibility import git_revision
 
 
 def save(path, obj):
@@ -111,7 +111,7 @@ def prepare(stage):
     scores = qp.score(cal_d, cal_h, lam)
     calibration = exact_split_conformal(scores, alpha)
     eta = calibration.threshold
-    # Replay all calibration scores through the existing independent QP oracle.
+    # Check the closed-form scores against the portfolio QP oracle.
     with PortfolioOracle(H, cap, parameters=CONVEX_PARAMETERS) as oracle:
         replay = np.array([reflected_score(oracle, t, c, lam)
                            for t, c in zip(data["calibration_returns"], cal_centers)])
@@ -137,8 +137,8 @@ def prepare(stage):
             h = qp.b+qp.kappa*a
             jobs.append(dict(id=j, kind="geometry", center=np.array([h/2, -h/2]),
                              eta=qp.kappa*e, lam=lam, H=H, cap=cap, seed=20261018+j))
-    config = {"stage":stage, "purpose":"solver accuracy benchmark, not a new main performance experiment",
-        "base_git_revision":subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip(),
+    config = {"stage":stage, "purpose":"two-asset solver accuracy benchmark",
+        "code_revision":git_revision(ROOT),
         "implementation_files":["experiments/qp_solver/two_asset.py","src/fy_confro/optimization/two_asset_qp.py"],
         "source_data":str((source/"base.npz").relative_to(ROOT)),
         "source_predictor":"fit_polynomial_ridge(train, tune, degree=2, ridge=10)",
@@ -147,7 +147,7 @@ def prepare(stage):
         "H":H,"risk_rule":"train-return Ledoit-Wolf covariance scaled so (1,-1) H (1,-1)^T equals median absolute train predicted return difference",
         "effective_curvature":qp.kappa,"linear_penalty":qp.b,"calibration":asdict(calibration),
         "calibration_score_replay_max_error":score_error,"calibration_replay_threshold":exact_split_conformal(replay,alpha).threshold,
-        "test_selection":"no realized outcomes; 27 fixed geometry cases" if stage=="geometry" else "existing 5000 confirmation samples at indices 0,5,...,4995",
+        "test_selection":"no realized outcomes; 27 fixed geometry cases" if stage=="geometry" else "5,000 test samples subsampled at indices 0,5,...,4995",
         "indices":indices,"n_data":len(indices),"n_geometry":len(jobs)-len(indices),
         "solver":{"method":"adaptive_spectral_boundary","seconds":1.,"tolerance":1e-6,"stable_rounds":4,
                   "nominal_screen":True,"direction_bank":[[1.,-1.]],"workers":8},
@@ -159,7 +159,7 @@ def plot_geometry(out, frame, qp):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    # Fixed before the result inspection: anchor q=lo+.05, eta=.1*kappa.
+    # Plot the prescribed anchor q=lo+.05 and threshold eta=.1*kappa.
     row=frame[(frame.kind=='geometry') & (frame.id==11)].iloc[0]
     exact=qp.solve(row.anchor,row.eta,2.)
     span=exact.upper-exact.lower
@@ -179,7 +179,7 @@ def plot_geometry(out, frame, qp):
         ax=axes[1]
         ax.plot(p,qp.worst_regret(exact,p),color='#326b93',label='Full-set worst regret')
         ax.scatter([exact.p],[exact.value],s=70,facecolors='white',edgecolors='black',label='Global solution',zorder=4)
-        ax.scatter([row.p_algorithm],[row.full_worst_regret],s=40,marker='x',color='#c47e38',label='Existing solver',zorder=5)
+        ax.scatter([row.p_algorithm],[row.full_worst_regret],s=40,marker='x',color='#c47e38',label='FY solver',zorder=5)
         pto=float(qp.optimizer(row.anchor))
         ax.scatter([pto],[qp.worst_regret(exact,pto)],s=35,marker='^',color='.5',label='PTO',zorder=4)
         ax.set(xlabel=r'Asset 1 weight $p$',ylabel='Worst-case regret')

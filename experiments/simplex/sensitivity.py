@@ -63,6 +63,7 @@ def main():
         box_test = box_scores(test_y, test_hat, test_scales)
         h = test_hat[:, 0]-test_hat[:, 1]
         rows = []
+        # Hold data, predictor, and baseline geometries fixed across settings.
         settings = [("alpha", alpha, 2.) for alpha in (.05, .1, .2, .3, .4)]
         settings += [("lambda", .1, lam) for lam in (1.25, 1.5, 2., 3., 5.)]
         for axis, alpha, lam in settings:

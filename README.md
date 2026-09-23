@@ -14,6 +14,14 @@ The layout has one shared implementation library (`src/fy_confro`), a small solv
 
 Install the Python dependencies with `python -m pip install -r requirements.txt`. Gurobi requires a valid local license. The data files are included, so the runners do not download inputs.
 
+For a paper code supplement, archive a committed snapshot from this directory:
+
+```text
+git archive --format=zip --output=../Fenchel_Young_Calibration_submission.zip HEAD
+```
+
+This includes the implementation, experiment and analysis scripts, configurations, documentation, and input data. It excludes `.git` and generated outputs. The commands above also work after extracting the archive elsewhere; result metadata records `code_revision` only when the source is a Git checkout.
+
 For the controlled QP, run these after the main comparison finishes:
 
 ```text

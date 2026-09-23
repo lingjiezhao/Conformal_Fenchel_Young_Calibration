@@ -117,6 +117,7 @@ def main():
             assert calibrated["rank"] == rank and calibrated["alpha"] == config["alpha"]
             errors["order_statistic_error"] = max(errors["order_statistic_error"], abs(sorted(calibrated["scores"])[rank-1]-inputs[case_id]["thresholds"][method]))
         with PortfolioOracle(np.eye(d), config["cap"], parameters=config["solver"]["gurobi_parameters"]) as oracle:
+            # Identical test realizations across regimes share the hindsight QP replay.
             if cached_theta is None or not np.array_equal(cached_theta, theta):
                 exact = [oracle.solve(parameter) for parameter in theta]
                 cached_theta = theta.copy()

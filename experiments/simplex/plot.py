@@ -50,6 +50,7 @@ def collect():
     movement = abs(p - pto)
     margin = LAMBDA * abs(h) / eta
     gain = nominal - robust
+    # Check closed-form decisions and gains against interval optimization.
     np.testing.assert_allclose(p, replay_p, atol=1e-10)
     np.testing.assert_allclose(robust, replay_robust, atol=1e-10)
     np.testing.assert_allclose(movement, .5 * np.maximum(1-margin, 0), atol=1e-10)
@@ -107,6 +108,7 @@ def draw(margin, movement, nominal, robust, info, output):
     b.annotate(f"{info['n_test']-info['moved']:,} at (0, 0)", xy=(0, 0),
                xytext=(.30, .11), textcoords="axes fraction", fontsize=8.6,
                color=GRAY, arrowprops=dict(arrowstyle="-", color=GRAY, lw=.65))
+    # The marked point is an observed test context near the reference regret.
     marked = int(np.argmin(abs(nominal-1.27)))
     x, y, gain = float(nominal[marked]), float(robust[marked]), float(nominal[marked]-robust[marked])
     b.annotate("", xy=(x, x), xytext=(x, y), zorder=6,

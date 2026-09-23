@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import hashlib
+from pathlib import Path
+import subprocess
 from typing import Iterable
 
 import numpy as np
@@ -17,6 +19,19 @@ DEFAULT_STREAMS = (
     "baseline",
     "bootstrap",
 )
+
+
+def git_revision(root: Path) -> str | None:
+    """Return the source revision when running from a Git checkout."""
+    if not (root / ".git").exists():
+        return None
+    try:
+        return subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=root, text=True,
+            stderr=subprocess.DEVNULL,
+        ).strip()
+    except (FileNotFoundError, subprocess.CalledProcessError):
+        return None
 
 
 def _name_entropy(name: str) -> tuple[int, ...]:

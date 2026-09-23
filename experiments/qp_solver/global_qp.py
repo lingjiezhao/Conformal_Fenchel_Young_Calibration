@@ -1,8 +1,7 @@
-"""Certify frozen twenty-asset FY decisions with full-domain global pricing.
+"""Certify twenty-asset FY decisions with full-domain global pricing.
 
-Select consecutive test indices before optimization. No outcome labels enter
-this benchmark. Existing files permit continuation of the declared timing-
-based sample extension, with every completed and unsuccessful row retained.
+Test indices are consecutive, and outcome labels never enter optimization.
+Completed instance records are reused when a run resumes.
 """
 from __future__ import annotations
 
@@ -89,10 +88,12 @@ def benchmark_one(task):
                                    heuristic_pricing_upper_bound=result.upper_bound,
                                    initial_pricing_seconds=result.runtime_seconds)
                     if result.upper_bound < upper:
+                        # Pricing bounds certify a feasible policy's worst-case regret.
                         upper, best_x = result.upper_bound, candidate.copy()
                     point = np.asarray(result.scenario)
                     master.add_scenario(point)
                     solution = master.solve()
+                    # The scenario master bounds the optimum from below.
                     lower = max(lower, float(solution.jensen_value))
                     trace = dict(iteration=iteration, decision=candidate.tolist(),
                                  master_lower_bound=lower, best_policy_upper_bound=upper,

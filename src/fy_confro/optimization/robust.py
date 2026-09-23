@@ -39,7 +39,7 @@ class RobustResult:
 
 
 def _screen_nominal(U, method, seconds, seed, tolerance, started):
-    """T26's complete-set certificate; no approximate no-movement rule."""
+    """Certify the nominal decision over the full FY set when the cell is interior."""
     y, cell, lam = U.nominal.decision, U.nominal.cell, U.lam
     limit = None
     if U.eta > 0:
@@ -65,7 +65,7 @@ def _screen_nominal(U, method, seconds, seed, tolerance, started):
                         TerminationReason.CONVERGED, perf_counter()-started, [], points,
                         {"method":method,"budget_seconds":seconds,"seed":seed,"tolerance":tolerance,
                          "stopping_rule":"analytic_nominal_certificate","nominal_screen":True,
-                         "interior_threshold":limit,"certificate":"zero_score" if U.eta==0 else "T26_interior_quadratic",
+                         "interior_threshold":limit,"certificate":"zero_score" if U.eta==0 else "interior_quadratic",
                          "directions":0,"cells":0,"master_scenarios":len(points),"stable_rounds":0,
                          "kkt_encoding":None,"cell_lift":None,"oracle_calls":U.oracle.oracle_calls-before,
                          "verified_cell_hits":0,"oracle_seconds":0.,"master_seconds":0.,"pricing_seconds":0.,

@@ -53,6 +53,7 @@ for state, fit in zip(states, fitting):
     assert train.max() < cal.min() and cal.max() < test.min()
     assert not set(train).intersection(cal) and not set(cal).intersection(test)
     assert np.max(np.abs(raw.iloc[train].mean().to_numpy()-state["tau"])) < 1e-12
+    # Rebuild labels using a threshold estimated only from training months.
     theta = -expit(.5*(raw.to_numpy()-state["tau"]))
     assert np.max(np.abs(theta[test]-state["test_theta"])) < 1e-12
     assert raw.index[test].strftime("%Y-%m-%d").tolist() == state["dates"]

@@ -1,4 +1,4 @@
-"""Incremental convex scenario master, equations T1 and T2 of the solver note."""
+"""Incremental convex scenario master for portfolio regret and utility."""
 
 from __future__ import annotations
 
@@ -126,7 +126,7 @@ class ScenarioMaster:
             probabilities = np.maximum(raw, 0.0)
             probabilities /= probabilities.sum()
             barycenter = probabilities @ np.array(list(self._scenarios))
-            # The legacy jensen_value field is the normalized dual objective:
+            # The normalized dual objective is stored as jensen_value:
             # sum(p_j*A_j)-A(sum(p_j*theta_j)); scenario A_j is zero for utility.
             # Full certificates need the solver bound and full-domain pricing.
             center_value = self.oracle.evaluate(barycenter).value if isinstance(self.oracle, PortfolioOracle) else self.oracle.solve(barycenter).value

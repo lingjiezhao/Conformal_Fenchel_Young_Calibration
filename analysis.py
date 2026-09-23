@@ -102,6 +102,7 @@ def controlled(args):
             raise ValueError("Controlled per-instance results disagree with run summary")
     save(pd.DataFrame(rows), args.output, "controlled_main_kappa2")
 
+    # Shared indices preserve pairing across all six methods.
     indices = np.random.default_rng(20260925).integers(0, 1000, size=(2000, 1000))
     fy_mean, fy_tail = bootstrap(values["fy_rr"], indices)
     paired = []
@@ -153,6 +154,7 @@ def solver(args):
 
     config = json.loads((args.two_asset / "resolved_config.json").read_text(encoding="utf-8"))
     qp = TwoAssetQP(config["H"], config["cap"])
+    # Compare PTO and the exact robust decision on the same FY interval.
     formal["robustification_gain"] = [
         max(qp.regret(lo, p), qp.regret(hi, p)) - exact for lo, hi, p, exact in
         zip(formal.lower, formal.upper, formal.p_pto, formal.exact_value, strict=True)]
@@ -172,6 +174,7 @@ def solver(args):
                              (.5, args.controlled_alpha / "alpha_0p5")):
         with gzip.open(directory / "pricing_audit.json.gz", "rt", encoding="utf-8") as stream:
             records = json.load(stream)
+        # Independent pricing audits measure adversaries missed by the solver pool.
         missed = np.array([row["missed_value"] for row in records], dtype=float)
         if len(missed) != 40 or any(row["uses_evaluation_labels"] for row in records):
             raise ValueError(f"alpha={alpha}: expected 40 independent pricing audits")

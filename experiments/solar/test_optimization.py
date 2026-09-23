@@ -1,4 +1,4 @@
-"""Independent small-geometry checks before the real test period is solved."""
+"""Independent optimization checks on small Solar decision instances."""
 import numpy as np
 import pytest
 from gurobipy import GRB
