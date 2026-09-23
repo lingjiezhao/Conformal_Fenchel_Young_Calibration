@@ -1,4 +1,4 @@
-"""Compare coverage levels using the frozen trained linear setting from FINDINGS."""
+"""Compare coverage levels using the verified main controlled QP run."""
 import argparse
 from copy import deepcopy
 from dataclasses import asdict
@@ -116,7 +116,7 @@ def execute(output, source, alphas=ALPHAS, append=False):
         table = group.set_index("method")
         values = " | ".join(f"{m}: {1000*table.loc[m, 'mean_regret']:.5f} / {1000*table.loc[m, 'cvar95_regret']:.5f}" for m in original["config"]["methods"])
         print(f"kappa={kappa:g}, alpha={alpha:g} | {values}", flush=True)
-    print("Alpha comparison complete. FINDINGS unchanged; STOP for user review.", flush=True)
+    print("Alpha comparison complete.", flush=True)
 
 
 if __name__ == "__main__":
