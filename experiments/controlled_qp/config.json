@@ -1,0 +1,68 @@
+{
+  "experiment": "controlled_trained_predictor_qp",
+  "master_seed": 20260903,
+  "namespace": 44001,
+  "gamma": 1.0,
+  "cap": 0.2,
+  "context_dimension": 5,
+  "context_scale": 0.003,
+  "noise_draw_width": 50,
+  "splits": {
+    "train": {
+      "size": 4000,
+      "id": 10
+    },
+    "calibration": {
+      "size": 2000,
+      "id": 40
+    },
+    "test": {
+      "size": 1000,
+      "id": 50
+    }
+  },
+  "alpha": 0.1,
+  "lambda": 2.0,
+  "box": {
+    "loss": "quantile",
+    "alpha": 0.8,
+    "n_estimators": 40,
+    "max_depth": 2,
+    "learning_rate": 0.1,
+    "subsample": 1.0,
+    "scale_floor": 1e-06,
+    "feature_scaler_fit_split": "train",
+    "random_state": "master_seed + zero_based_coordinate"
+  },
+  "solver": {
+    "fy_mode": "adaptive_spectral_boundary",
+    "fy_seconds": 1.0,
+    "workers": 8,
+    "threads_per_worker": 1,
+    "fy_tolerance": 1e-06,
+    "stable_rounds": 4,
+    "cell_lift": "dual",
+    "acceptance_tolerance": 1e-06,
+    "state_tolerance": 1e-07,
+    "movement_tolerance": 1e-06,
+    "projection_tolerance": 1e-10,
+    "train_direction_rows": 64,
+    "audit_rows": 8,
+    "audit_seconds": 1.0,
+    "prescription_seed_component": 70,
+    "audit_seed_component": 71,
+    "gurobi_parameters": {
+      "Threads": 1,
+      "FeasibilityTol": 1e-08,
+      "OptimalityTol": 1e-09,
+      "BarConvTol": 1e-09,
+      "BarQCPConvTol": 1e-09
+    }
+  },
+  "methods": [
+    "pto",
+    "fy_rr",
+    "l2_ro",
+    "box_ro"
+  ]
+}

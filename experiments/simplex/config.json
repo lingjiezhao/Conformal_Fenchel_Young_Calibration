@@ -1,0 +1,15 @@
+{
+  "master_seed": 20260903,
+  "stream_prefix": "simplex_crc_v1",
+  "alpha": 0.1,
+  "lambda": 2.0,
+  "workers": 8,
+  "ridge_grid": [0.000001, 0.00001, 0.0001, 0.001, 0.01, 0.1, 1, 10, 100, 1000],
+  "splits": {"train": 4000, "tune": 1000, "calibration": 2000, "test": 5000},
+  "bootstrap_replicates": 2000,
+  "movement_tolerance": 0.000001,
+  "certificate_evaluation_tolerance": 0.0000001,
+  "validation_tolerances": {"lp_weight": 0.0000001, "identity": 0.0000001, "objective_relative": 0.000001},
+  "contextual_box_ro": {"loss": "quantile", "alpha": 0.8, "n_estimators": 40, "max_depth": 2, "scale_floor": 0.000001},
+  "knn_ellipsoid_ro": {"neighbors": 100}
+}

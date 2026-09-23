@@ -1,0 +1,22 @@
+{
+  "solver": {
+    "convex_parameters": {
+      "Threads": 1,
+      "Seed": 0,
+      "OutputFlag": 0,
+      "Method": 2,
+      "FeasibilityTol": 1e-06,
+      "OptimalityTol": 1e-06,
+      "BarConvTol": 1e-06,
+      "BarQCPConvTol": 1e-06,
+      "NumericFocus": 2,
+      "NonConvex": 0
+    },
+    "global_pricing_parameters": {
+      "NonConvex": 2,
+      "MIPGap": 1e-06,
+      "MIPGapAbs": 1e-06,
+      "IntFeasTol": 1e-06
+    }
+  }
+}

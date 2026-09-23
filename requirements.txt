@@ -1,0 +1,9 @@
+numpy==2.4.3
+scipy==1.16.0
+pandas==2.3.2
+scikit-learn==1.7.1
+joblib==1.5.2
+gurobipy==13.0.1
+matplotlib==3.10.6
+threadpoolctl==3.5.0
+pytest==9.1.1

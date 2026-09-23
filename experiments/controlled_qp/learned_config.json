@@ -1,0 +1,71 @@
+{
+  "experiment": "controlled_qp_trained_historical_shift_v1",
+  "shared_config": "config.json",
+  "training_data_source": "data/train.npz",
+  "regime": {
+    "dimension": 20,
+    "sigma": 0.03,
+    "direction": "sensitive"
+  },
+  "kappas": [
+    0.0,
+    0.5,
+    1.0,
+    2.0,
+    4.0
+  ],
+  "new_splits": {
+    "tune": {
+      "size": 1000,
+      "id": 15
+    },
+    "calibration": {
+      "size": 2000,
+      "id": 42
+    },
+    "test": {
+      "size": 1000,
+      "id": 52
+    }
+  },
+  "historical_labels": "m(z) + kappa*sigma*v + sigma*xi",
+  "current_labels": "m(z) + sigma*xi",
+  "selection": "minimum mean per-coordinate tune MSE; no test or downstream metric",
+  "feature_scaling": "StandardScaler fitted on train",
+  "target_scaling": "StandardScaler fitted on train; inverse-transformed predictions",
+  "ridge_alphas": [
+    1.0,
+    10.0,
+    100.0,
+    1000.0
+  ],
+  "mlp": {
+    "hidden_layer_sizes": [
+      32,
+      16
+    ],
+    "activation": "relu",
+    "solver": "adam",
+    "alpha": 0.01,
+    "batch_size": 128,
+    "learning_rate_init": 0.001,
+    "max_iter": 300,
+    "early_stopping": true,
+    "validation_fraction": 0.15,
+    "n_iter_no_change": 20,
+    "tol": 1e-05,
+    "random_state": 20260903
+  },
+  "fit_split": "train only; do not refit on tune",
+  "box_residual_split": "same historical train as predictor; no additional residual fit split",
+  "artificial_prediction_shift": false,
+  "methods": [
+    "pto",
+    "fy_rr",
+    "l2_ro",
+    "box_ro"
+  ],
+  "test_n": 1000,
+  "next_stage": "Stop after this trained-predictor comparison for user review",
+  "evaluation_data_source": "data/evaluation.npz"
+}

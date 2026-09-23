@@ -1,0 +1,13 @@
+{
+  "run_id": "main",
+  "data_file": "data/real_records.csv",
+  "source_repository": "https://github.com/wbzhou2001/CREDO",
+  "source_commit": "19e884718599cd390564ddf93aff943a720f3e22",
+  "master_seed": 20260903,
+  "stations": ["Substation A", "Substation B", "Substation C", "Substation D"],
+  "paper_test_years": [2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024],
+  "alpha": 0.2,
+  "lambda": 2.0,
+  "beta": 0.5,
+  "methods": ["PTO", "FY", "Residual L2", "Residual Box", "Residual Ellipsoid", "KNN RO"]
+}
