@@ -33,7 +33,7 @@ from fy_confro.optimization.portfolio import FYSet, PortfolioOracle
 SOURCE = CODE_ROOT/"experiments/controlled_qp/results/main"
 CASE = "learned_k2p0"
 PROTOCOL = dict(model_version="normalized_qcqp_v2", case_id=CASE, alpha=0.1, kappa=2.0, indices="consecutive from zero",
-                initial_count=8, extension_rule="mean <=10s:100; <=30s:40; otherwise:8",
+                paper_count=1000,
                 instance_seconds=180.0, pricing_seconds=60.0, certificate_tolerance=1e-6,
                 pricing_absolute_tolerance=1e-7, numerical_acceptance=1e-7,
                 threads_per_worker=1, uses_realized_labels=False,
@@ -151,7 +151,7 @@ def summarize(output, count):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--count", type=int, default=8)
+    parser.add_argument("--count", type=int, default=1000)
     parser.add_argument("--workers", type=int, default=8)
     args = parser.parse_args()
     if not 1 <= args.count <= 1000 or not 1 <= args.workers <= 8:

@@ -62,6 +62,8 @@ def rng(config, *suffix):
 
 
 def model_geometry(d, context_scale):
+    if d != 20:
+        raise ValueError("The paper's controlled QP uses 20 assets")
     e = np.eye(d)
     B = context_scale * np.column_stack(((e[2]-e[3])/np.sqrt(2), (e[3]-e[4])/np.sqrt(2),
         (e[4]-e[5])/np.sqrt(2), (e[2]+e[3]+e[4]+e[5]-4*e[6])/np.sqrt(20), (e[0]-e[1])/np.sqrt(2)))
@@ -70,6 +72,8 @@ def model_geometry(d, context_scale):
 
 
 def direction(d, name):
+    if d != 20:
+        raise ValueError("The paper's controlled QP uses 20 assets")
     v = np.zeros(d)
     if name == "sensitive":
         v[6], v[2] = 1/np.sqrt(2), -1/np.sqrt(2)
@@ -84,7 +88,7 @@ def generate_base(config, names):
         spec = config["splits"][name]
         base[name + "_Z"] = rng(config, spec["id"], 1).normal(size=(spec["size"], config["context_dimension"]))
         # Preserve the frozen RNG row stride; evaluated decisions use 20 coordinates.
-        width = config.get("noise_draw_width", config.get("maximum_dimension"))
+        width = config["noise_draw_width"]
         base[name + "_Xi"] = rng(config, spec["id"], 2).normal(size=(spec["size"], width))
     return base
 
@@ -92,19 +96,7 @@ def generate_base(config, names):
 def observations(base, split, regime, config):
     center, B = model_geometry(regime["dimension"], config["context_scale"])
     z = base[split + "_Z"]
-    if "conditional_mean" in config:
-        spec = config["conditional_mean"]
-        degree = regime["degree"]
-        coefficients = np.asarray(spec["coefficients"])
-        polynomial = (spec["loading_scale"]/np.sqrt(z.shape[1])*(z @ coefficients.T)
-                      + spec["reference_level"]**(1/degree))**degree
-        moments = spec["moments"][str(degree)]
-        centered = polynomial-np.asarray(moments["mean"])
-        sd = np.asarray(moments["sd"])
-        standardized = np.divide(centered, sd, out=np.zeros_like(centered), where=sd > 0)
-        mean = center+spec["signal_sd"]*standardized
-    else:
-        mean = center + z @ B.T
+    mean = center + z @ B.T
     theta = mean + regime["sigma"] * base[split + "_Xi"][:, :regime["dimension"]]
     return z, mean, theta
 
@@ -200,7 +192,7 @@ def check_oracles(case_id, case, theta, prediction, calculated, state, config):
         maxima["all_bound_cell_error"] = float(np.max(np.abs(project(corner_parameter, cap)-oracle.solve(corner_parameter).decision)))
     maxima["three_gap_identity_error"] = calculated["three_gap_error"]
     result = {key: float(value) for key, value in maxima.items()}
-    result.update(case_id=case_id, full_calibration_rows=len(theta), box_dev_rows=len(state["centers"]),
+    result.update(case_id=case_id, full_calibration_rows=len(theta), box_test_rows=len(state["centers"]),
                   tolerance=config["solver"]["acceptance_tolerance"], passed=max(maxima.values()) <= config["solver"]["acceptance_tolerance"])
     return result
 

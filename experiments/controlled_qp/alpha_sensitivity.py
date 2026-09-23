@@ -31,7 +31,7 @@ def execute(output, source, alphas=ALPHAS, append=False):
         if not core.read(source/filename)["passed"]:
             raise ValueError(f"Source comparison did not pass {filename}")
     original = core.read(source/"resolved_config.json")
-    if original["config"].get("conditional_mean") or original["config"]["alpha"] != .1:
+    if original["config"]["alpha"] != .1:
         raise ValueError("Expected the original linear alpha=.1 trained-predictor setting")
     models = joblib.load(source/"predictors.joblib")
     selected = core.read(source/"selected_predictors.json")

@@ -101,16 +101,16 @@ def main():
             _, _, current_theta = core.observations(all_data, "test", config["regimes"][case_id], config)
             errors["current_label_generation_error"] = max(errors["current_label_generation_error"], float(np.max(np.abs(current_theta-evaluation[case_id+"_theta"]))))
     cached_theta = cached_values = cached_decisions = None
-    realization_groups = {}
+    reference_theta = None
     full_hindsight_rows = witness_rows = 0
     for case_id in case_ids:
         case = config["regimes"][case_id]
         d = case["dimension"]
         theta = evaluation[case_id+"_theta"]
-        group = case.get("degree", "linear")
-        if group not in realization_groups:
-            realization_groups[group] = theta.copy()
-        errors["realization_reuse_error"] = max(errors["realization_reuse_error"], float(np.max(np.abs(theta-realization_groups[group]))))
+        if reference_theta is None:
+            reference_theta = theta.copy()
+        errors["realization_reuse_error"] = max(errors["realization_reuse_error"],
+            float(np.max(np.abs(theta-reference_theta))))
         for method, calibrated in calibration[case_id]["methods"].items():
             rank = int(np.ceil((len(calibrated["scores"])+1)*(1-config["alpha"])))
             assert len(calibrated["scores"]) == config["splits"]["calibration"]["size"]

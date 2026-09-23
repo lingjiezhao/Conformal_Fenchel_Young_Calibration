@@ -9,9 +9,6 @@ from pathlib import Path
 import sys
 
 import joblib
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from scipy.special import ndtr
@@ -133,28 +130,6 @@ def global_ellipsoid(base, test, config, pto):
                       shrinkage=float(fit.shrinkage_))
 
 
-def plot_mechanism(rows, radii, config, output):
-    pto = rows[rows.method == "pto"].sort_values("row_id")
-    fy = rows[rows.method == "fy_rr"].sort_values("row_id")
-    h = fy.predicted_gap.to_numpy()
-    eta = radii["fy_rr"]["threshold"]
-    cutoff = eta/config["lambda"]
-    span = max(1.5*cutoff, 1.)
-    grid = np.linspace(-span, span, 500)
-    fig, ax = plt.subplots(figsize=(7, 4), layout="constrained")
-    ax.plot(grid, np.clip(.5+config["lambda"]*grid/(2*eta), 0, 1), label="FY-RR")
-    ax.scatter(h, fy.w1, s=4, alpha=.25)
-    ax.step([-span, 0, span], [0, 1, 1], where="post", label="PTO")
-    ax.axvline(-cutoff, color="gray", ls=":")
-    ax.axvline(cutoff, color="gray", ls=":")
-    ax.set(xlim=(-span, span), ylim=(-.04, 1.04), xlabel="Predicted return difference",
-           ylabel="Weight of asset 1")
-    ax.legend()
-    fig.savefig(output / "mechanism.pdf")
-    plt.close(fig)
-    assert len(pto) == len(fy)
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=HERE / "results/main")
@@ -197,6 +172,7 @@ def main():
             method="global_ellipsoid_objective_ro", expected=len(test["returns"]),
             successful=len(test["returns"]), failures_or_missing=0,
             mean_regret=float(global_rows.regret.mean()),
+            q95_regret=float(global_rows.regret.quantile(.95)),
             cvar95_regret=tail_mean(global_rows.regret.to_numpy()),
             mean_utility=float(global_rows.utility.mean()),
             lower_tail95_utility=tail_mean(global_rows.utility.to_numpy(), upper=False),
@@ -212,7 +188,6 @@ def main():
         core.save_json(output / "validation.json", dict(checks=checks, methods=8,
                                                         rows=len(all_rows), failures=0,
                                                         global_ellipsoid=global_fit))
-        plot_mechanism(rows, radii, config, output)
         print(main_table[["method", "mean_regret", "cvar95_regret"]].to_string(index=False))
 
 

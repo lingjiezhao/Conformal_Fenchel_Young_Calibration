@@ -118,17 +118,17 @@ def prepare(stage):
     score_error = float(np.max(abs(scores-replay)))
     if score_error > 1e-7:
         raise ValueError(f"calibration score replay error {score_error}")
-    if stage == "dev":
-        features, theta = data["dev_contexts_features"], data["dev_contexts_returns"]
-        indices = np.arange(len(features))
+    if stage == "geometry":
+        features, theta = np.empty((0, 2)), np.empty((0, 2))
+        indices = np.empty(0, dtype=int)
     else:
         original = np.load(source / "test_5000.npz")
         indices = np.arange(0, 5000, 5)
         features, theta = original["features"][indices], original["returns"][indices]
-    centers = predictor.predict(features)
+    centers = np.empty((0, 2)) if stage == "geometry" else predictor.predict(features)
     jobs = [dict(id=int(i), kind="data", center=c, eta=eta, lam=lam, H=H, cap=cap,
                  seed=20260918+int(indices[i])) for i, c in enumerate(centers)]
-    if stage == "dev":
+    if stage == "geometry":
         # A fixed 9-by-3 geometry grid exercises zero score, active boundaries,
         # interior quadratic behavior and cross-cell intervals, without labels.
         anchors = [qp.lo-1, qp.lo-.1, qp.lo, qp.lo+.05, .5,
@@ -147,7 +147,7 @@ def prepare(stage):
         "H":H,"risk_rule":"train-return Ledoit-Wolf covariance scaled so (1,-1) H (1,-1)^T equals median absolute train predicted return difference",
         "effective_curvature":qp.kappa,"linear_penalty":qp.b,"calibration":asdict(calibration),
         "calibration_score_replay_max_error":score_error,"calibration_replay_threshold":exact_split_conformal(replay,alpha).threshold,
-        "test_selection":"all 16 existing dev contexts" if stage=="dev" else "existing 5000 confirmation samples at indices 0,5,...,4995",
+        "test_selection":"no realized outcomes; 27 fixed geometry cases" if stage=="geometry" else "existing 5000 confirmation samples at indices 0,5,...,4995",
         "indices":indices,"n_data":len(indices),"n_geometry":len(jobs)-len(indices),
         "solver":{"method":"adaptive_spectral_boundary","seconds":1.,"tolerance":1e-6,"stable_rounds":4,
                   "nominal_screen":True,"direction_bank":[[1.,-1.]],"workers":8},
@@ -193,9 +193,9 @@ def plot_geometry(out, frame, qp):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--stage", choices=["dev","formal"], required=True)
+    parser.add_argument("--stage", choices=["geometry","formal"], required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--plot-only", action="store_true", help="render the fixed geometry example from saved dev results")
+    parser.add_argument("--plot-only", action="store_true", help="render the fixed geometry example from saved geometry results")
     args=parser.parse_args()
     out=args.output.resolve()
     if args.plot_only:
@@ -224,28 +224,28 @@ def main():
         save(out/"summary.json",{"complete":False,"status_counts":frame.status.value_counts().to_dict()})
         raise RuntimeError("failed prescriptions retained; no fallback or hidden dropped rows")
     qp=TwoAssetQP(config["H"],config["cap"])
-    # Test outcomes are first used after every decision has been saved.
+    # Formal outcomes are first used after every decision has been saved.
     selected=frame.kind.eq('data'); data=frame.loc[selected].sort_values('id')
-    realized_d=theta[:,0]-theta[:,1]
-    metrics=[]
-    for name,column in [('FY heuristic','p_algorithm'),('FY global','p_exact'),('PTO','p_pto')]:
-        p=data[column].to_numpy()
-        regret=qp.regret(realized_d,p)
-        frame.loc[data.index,name.replace(' ','_')+'_regret']=regret
-        metrics.append(dict(method=name,mean_regret=float(regret.mean()),cvar95_regret=tail_mean(regret)))
-    frame.loc[data.index,'theta_1']=theta[:,0]; frame.loc[data.index,'theta_2']=theta[:,1]
-    frame.loc[data.index,'observation_id']=config['indices']
-    # Independent hindsight / regret replay retains the full quadratic penalty.
-    hindsight_error=0.; regret_error=0.
-    with PortfolioOracle(config['H'],config['cap'],parameters=CONVEX_PARAMETERS) as oracle:
-        for index,t in zip(data.index,theta):
-            truth=oracle.solve(t)
-            hindsight_error=max(hindsight_error,abs(truth.value-(float(qp.value(t[0]-t[1]))+t[1])))
-            for name,column in [('FY heuristic','p_algorithm'),('FY global','p_exact'),('PTO','p_pto')]:
-                p=frame.at[index,column]; w=np.array([p,1-p])
-                replay=truth.value+float(w@config['H']@w)/2-float(t@w)
-                regret_error=max(regret_error,abs(replay-frame.at[index,name.replace(' ','_')+'_regret']))
-    coverage=float(np.mean(qp.score(realized_d,data.anchor.to_numpy(),config['lambda'])<=config['calibration']['threshold']))
+    metrics=[]; hindsight_error=0.; regret_error=0.; coverage=None
+    if args.stage == 'formal':
+        realized_d=theta[:,0]-theta[:,1]
+        for name,column in [('FY heuristic','p_algorithm'),('FY global','p_exact'),('PTO','p_pto')]:
+            p=data[column].to_numpy()
+            regret=qp.regret(realized_d,p)
+            frame.loc[data.index,name.replace(' ','_')+'_regret']=regret
+            metrics.append(dict(method=name,mean_regret=float(regret.mean()),cvar95_regret=tail_mean(regret)))
+        frame.loc[data.index,'theta_1']=theta[:,0]; frame.loc[data.index,'theta_2']=theta[:,1]
+        frame.loc[data.index,'observation_id']=config['indices']
+        # Independent hindsight / regret replay retains the full quadratic penalty.
+        with PortfolioOracle(config['H'],config['cap'],parameters=CONVEX_PARAMETERS) as oracle:
+            for index,t in zip(data.index,theta):
+                truth=oracle.solve(t)
+                hindsight_error=max(hindsight_error,abs(truth.value-(float(qp.value(t[0]-t[1]))+t[1])))
+                for name,column in [('FY heuristic','p_algorithm'),('FY global','p_exact'),('PTO','p_pto')]:
+                    p=frame.at[index,column]; w=np.array([p,1-p])
+                    replay=truth.value+float(w@config['H']@w)/2-float(t@w)
+                    regret_error=max(regret_error,abs(replay-frame.at[index,name.replace(' ','_')+'_regret']))
+        coverage=float(np.mean(qp.score(realized_d,data.anchor.to_numpy(),config['lambda'])<=config['calibration']['threshold']))
     checks={'hindsight_value_error':hindsight_error,'realized_regret_replay_error':regret_error,
         'max_boundary_score_error':float(frame.boundary_score_error.max()),
         'max_scenario_score_excess':float(frame.max_scenario_score_excess.max()),
@@ -266,17 +266,19 @@ def main():
             'pool_gap_max':float(g.pool_gap.max()),'mean_algorithm_seconds':float(g.algorithm_seconds.mean()),
             'mean_exact_seconds':float(g.exact_seconds.mean()),'cross_cell_cases':int(g.crosses_true_cell_boundary.sum()),
             'quality_counts':g.quality.value_counts().to_dict(),'termination_counts':g.termination.value_counts().to_dict()}
-    actual_delta=frame.loc[data.index,'FY_heuristic_regret']-frame.loc[data.index,'FY_global_regret']
-    summary['paired_realized_mean_difference']=float(actual_delta.mean())
-    summary['max_absolute_realized_regret_difference']=float(abs(actual_delta).max())
-    summary['paired_cvar95_difference']=metrics[0]['cvar95_regret']-metrics[1]['cvar95_regret']
+    if args.stage == 'formal':
+        actual_delta=frame.loc[data.index,'FY_heuristic_regret']-frame.loc[data.index,'FY_global_regret']
+        summary['paired_realized_mean_difference']=float(actual_delta.mean())
+        summary['max_absolute_realized_regret_difference']=float(abs(actual_delta).max())
+        summary['paired_cvar95_difference']=metrics[0]['cvar95_regret']-metrics[1]['cvar95_regret']
     frame.to_csv(out/"per_instance.csv",index=False)
-    pd.DataFrame(metrics).to_csv(out/"performance.csv",index=False)
+    if metrics:
+        pd.DataFrame(metrics).to_csv(out/"performance.csv",index=False)
     save(out/"summary.json",summary)
     print(json.dumps(summary,indent=2),flush=True)
     if not passed:
         raise RuntimeError("independent numerical checks failed; artifacts retained")
-    if args.stage=='dev':
+    if args.stage=='geometry':
         plot_geometry(out,frame,qp)
 
 
