@@ -1,0 +1,128 @@
+{
+  "paper": "Fenchel_Young_Conformal_Score_revised.pdf",
+  "paper_sha256": "eda0ea3c404ba755a709dea3d0b73544626e7ff41d9c45844ccb00834cb70bd7",
+  "research_revision": "42e8da409ebef51216e1f631dcef4f4bdc07f7a1",
+  "base_release_revision": "618522e",
+  "inputs": [
+    {
+      "file": "native_qp.csv.gz",
+      "source": "codes/experiments/02_portfolio_qp/controlled/results/learned_shift_20260915/per_instance_metrics.csv",
+      "rows": 20000,
+      "columns": [
+        "case_id",
+        "index",
+        "method",
+        "regret",
+        "movement_l2",
+        "parameter_covered"
+      ]
+    },
+    {
+      "file": "native_extra.csv.gz",
+      "source": "codes/experiments/paper/baseline_completion_20260918/per_instance.csv.gz",
+      "rows": 2000,
+      "columns": [
+        "method",
+        "index",
+        "regret",
+        "movement_l2",
+        "parameter_covered"
+      ]
+    },
+    {
+      "file": "alpha_qp.csv.gz",
+      "source": "codes/experiments/02_portfolio_qp/controlled/results/alpha_sensitivity_20260915/alpha_0p{3,4,5}/per_instance_metrics.csv",
+      "rows": 60000
+    },
+    {
+      "file": "solar.csv.gz",
+      "source": "codes/experiments/05_solar_grid_real/results/chronological_20260919/per_instance.csv",
+      "rows": 576,
+      "columns": [
+        "method",
+        "date",
+        "regret",
+        "covered",
+        "z_0",
+        "z_1",
+        "z_2",
+        "z_3",
+        "theta_0",
+        "theta_1",
+        "theta_2",
+        "theta_3"
+      ]
+    },
+    {
+      "file": "simplex.csv.gz",
+      "source": "codes/experiments/01_contextual_simplex_lp/results/{anchor_stress_20260914,learned_box_5000_20260914,global_ellipsoid_5000_20260914}",
+      "rows": 40000
+    },
+    {
+      "file": "solar_geometry.csv.gz",
+      "source": "codes/experiments/05_solar_grid_real/results/chronological_20260919/inputs.joblib",
+      "rows": 12
+    },
+    {
+      "file": "two_asset.csv.gz",
+      "source": "codes/experiments/02_portfolio_qp/solver_benchmark/results/two_asset_20260918/per_instance.csv",
+      "rows": 1000,
+      "columns": [
+        "id",
+        "kind",
+        "global_objective_gap",
+        "weight_error",
+        "p_algorithm",
+        "p_exact",
+        "p_pto",
+        "lower",
+        "upper",
+        "exact_value",
+        "crosses_true_cell_boundary"
+      ]
+    },
+    {
+      "file": "geometry.csv.gz",
+      "source": "codes/experiments/02_portfolio_qp/solver_benchmark/results/two_asset_dev_20260918/per_instance.csv",
+      "rows": 27,
+      "columns": [
+        "id",
+        "kind",
+        "global_objective_gap",
+        "weight_error",
+        "p_algorithm",
+        "p_exact",
+        "p_pto",
+        "lower",
+        "upper",
+        "exact_value",
+        "crosses_true_cell_boundary"
+      ]
+    },
+    {
+      "file": "global_qp.csv.gz",
+      "source": "codes/experiments/02_portfolio_qp/solver_benchmark/results/twenty_asset_global_verified_20260920/per_instance.csv",
+      "rows": 1000,
+      "columns": [
+        "index",
+        "heuristic_error_upper",
+        "reference_gap"
+      ]
+    },
+    {
+      "file": "pricing.csv.gz",
+      "source": "codes/experiments/02_portfolio_qp/controlled/results/*/pricing_audit.json.gz",
+      "rows": 160
+    },
+    {
+      "file": "portfolio.npz",
+      "source": "rebuttal_e1_20261109 + rebuttal_e1_knn_20261112 + rebuttal_e4_full_20261109; original learned_k2p0 evaluation",
+      "note": "Final policies, valid global bounds and nominal witnesses; no optimizer trajectories."
+    },
+    {
+      "file": "sets.npz",
+      "source": "learned_shift_20260915 and baseline_completion_20260918 prescription_inputs.joblib; certified E1/KNN policies",
+      "note": "Prescription-only inputs, contains no realized outcomes."
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 """Rebuild the paper's tables from generated per-instance experiment outputs.
 
-No frozen results are bundled. Run the relevant experiments first, then select
+This analyzes newly generated runs; use paper/reproduce.py for the revised frozen replay.
+Run the relevant experiments first, then select
 one section or all sections. All values remain in their original units; the
 paper multiplies controlled-QP and Solar regrets by 1,000 for display.
 """

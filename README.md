@@ -1,8 +1,54 @@
-# Fenchel–Young Calibration: paper experiment code
+# Reflected Fenchel–Young Calibration: revised-paper reproduction
 
-This repository contains the code and input data for the paper's two-asset simplex, controlled quadratic portfolio, QP solver, and four-station Solar experiments. It starts without result tables, figures, fitted models, or solver logs; each command writes its own outputs under `experiments/*/results/` (ignored by Git).
+This private repository contains the minimal input data, experiment code, and compact numerical evidence needed for the supplied rebuttal revision, `Fenchel_Young_Conformal_Score_revised.pdf`. It covers Tables 1–15 and the experimental Figures 3–4. Figures 1–2 are theoretical schematics. The paper identity and source records are documented in [paper/provenance.json](paper/provenance.json).
 
-The layout has one shared implementation library (`src/fy_confro`), a small solver configuration (`configs/solver.json`), and four experiment directories. Every input path is resolved relative to the repository; no manuscript files or archived experiments are needed. Run commands from the repository root with Python 3.12 and a working Gurobi license. The versions used to verify this package are listed in `requirements.txt`.
+## Reproduce the revised manuscript
+
+Use Python 3.12 and the pinned dependencies:
+
+```text
+python -m pip install -r requirements.txt
+python paper/reproduce.py
+```
+
+This writes 17 CSV files (Table 11 has three panels), two PDF figures, asset-level diagnostic data, and `validation.json` to `paper/results/revised/`. Choose a new destination with `--output` for another run. It works without a Gurobi license and without network access. It refits the degree-2 Ridge-10 simplex predictor from the included raw training/tuning data, recalibrates and exactly solves the three-score ablations, and independently recomputes the two-asset region diagnostic. It rebuilds other tables from compact per-instance records, frozen decisions and numerical bounds. No manuscript checkout, private research directory, fitted pickle, or external download is needed.
+
+This replay is distinct from rerunning expensive optimization: a stored global upper bound is numerical evidence from the original certified solve, not a new certificate computed by the replay. Solver-error and pricing-audit tables aggregate the original per-query numerical records. The supplied policies retain time-limited solver outcomes so the paper's numerical results remain recoverable on different hardware. The figures reproduce the underlying experiment data; typography is not intended to be pixel-identical to the manuscript.
+
+| Revised-paper result | Output / implementation |
+| --- | --- |
+| Table 1: native portfolio objectives | `table01.csv`; frozen per-instance regrets |
+| Table 2: common minimax-regret objective, including KNN | `table02.csv`; independently evaluate all six frozen policies |
+| Table 3: certificate slack | `table03.csv`; recompute the three-gap identity at certified witnesses |
+| Table 4: Solar | `table04.csv`; replay decisions against all eleven hindsight vertices |
+| Tables 5, 9, 10: nominal-regret / two-gap / full-FY ablations | `table05.csv`, `table09.csv`, `table10.csv`; exact solves in `paper/ablation.py` |
+| Table 6: all eight Simplex rows | `table06.csv`; includes regret ellipsoid and global ellipsoid |
+| Table 7: alpha/lambda sensitivity | `table07.csv`; recalibration and closed-form decisions |
+| Table 8: optimizer-region crossing | `table08.csv`; newly solved full two-asset sets |
+| Table 11: solver accuracy and additional pricing | `table11a.csv`, `table11b.csv`, `table11c.csv` |
+| Tables 12–13: bias/cost/noise and coverage events | `table12.csv`, `table13.csv`; identities and Wilson intervals |
+| Table 14: paired bootstrap | `table14.csv`; 2,000 shared resamples, seed 20260925 |
+| Table 15: shift/coverage sensitivity | `table15.csv`; all 80 method/shift/alpha combinations |
+| Figures 3–4 | `figure03.pdf`, `figure04.pdf` |
+
+CSV regret values use original units. Multiply by 1,000 for Tables 1–5 and 9–10, Table 12, Table 14 and Table 15; Table 6 and Table 7 are unscaled. Table 3 means are also multiplied by 1,000; its shares are fractions. Table 11 uses original units. Coverage fields are fractions. `S1`, `S2`, `S3` denote nominal regret, two-gap and full FY respectively. The fixed-context boundary example uses 10,000 outcomes, not 10,000 fitted contexts. Solar's chronological evaluation does not establish exchangeable conformal validity.
+
+## Rerun revised optimization
+
+With a valid Gurobi license configured through Gurobi's normal mechanisms:
+
+```text
+python paper/certify.py --method all
+python paper/solar_symmetry.py
+```
+
+`certify.py` reruns full-set pricing for the L2, ellipsoid and KNN minimax policies, exactly solves Box minimax regret, and globally prices PTO for the certificate-slack diagnostic. Its `sets.npz` inputs contain no test outcomes. Defaults use the paper's final policies and valid master bounds as warm starts; `--fresh` starts the three ellipsoidal problems from PTO and a zero lower bound, running master/pricing optimization anew. `--count 1` is a small solver check; the default covers 1,000 contexts per method. Results are separate JSONL records; a failure to meet tolerance produces a nonzero exit, preserving its diagnostic record. Global optimality tolerance is 1e-6 for minimax policies and 1e-7 for nominal pricing. Budgets may need to increase on different machines. The original FY global optimizer is provided below.
+
+`solar_symmetry.py` reruns all twelve equal-center controls with their original calibrated thresholds and verifies the common half-upgrade allocation. The symmetric L2 control uses the equivalent norm-minimizing QP on the sum-two face to avoid a degenerate conic barrier. `reproduce.py` also checks observed center/radius ratios, FY–L2 distances, asset contributions and the 57 covered-regret outcomes outside the score set.
+
+## Regenerate the original fits and decisions
+
+The four existing experiment runners are retained for training and optimization from the supplied raw data. These write new outputs under `experiments/*/results/`; they do not overwrite `paper/data/`. Run from the repository root. Use the same frozen settings and report fresh solver variability instead of expecting a time-limited heuristic to repeat its original trajectory exactly.
 
 | Experiment | Input data | Reproduction command |
 | --- | --- | --- |
@@ -50,4 +96,4 @@ The controlled QP data contains the 20 coordinates used by the paper. `config.js
 
 The Solar CSV is the four-station monthly aggregation from [CREDO](https://github.com/wbzhou2001/CREDO) at commit `19e884718599cd390564ddf93aff943a720f3e22`. The runner uses twelve chronological 24-month windows, with 8 months each for training, calibration, and test, and evaluates only the paper's continuous, no-context formulation.
 
-Outputs of the 20-asset FY solver depend on its time-limited search; feasibility, finite-pool values, and global certification are recorded separately. Re-running on different hardware can change its search trace. The paper's frozen result files are not distributed in this repository.
+Outputs of the 20-asset FY solver depend on its time-limited search; feasibility, finite-pool values, and global certification are recorded separately. Re-running on different hardware can change its search trace. The compact frozen evidence under `paper/data/` preserves the actual paper policies and certificates for exact numerical replay. Full search trajectories are omitted.
